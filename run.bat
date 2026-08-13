@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 > nul
-title UMM Playlist Music Manager
+title Playlist Music Manager
 
 if not exist "bin" mkdir bin
 

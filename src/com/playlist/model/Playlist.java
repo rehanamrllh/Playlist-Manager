@@ -26,6 +26,8 @@ public class Playlist {
     private Song currentTrack; // Track yang sedang aktif/diputar
     private boolean isLooping; // Status loop playlist
     private int size;          // Ukuran playlist
+    private boolean isPlaying; // Status main/jeda
+    private int currentTime;   // Waktu berjalan (dalam detik)
 
     // ── Constructor ─────────────────────────────────────────────────────────
     public Playlist() {
@@ -34,6 +36,8 @@ public class Playlist {
         this.currentTrack = null;
         this.isLooping = false;
         this.size = 0;
+        this.isPlaying = false;
+        this.currentTime = 0;
     }
 
     // ════════════════════════════════════════════════════════════════════════
@@ -47,13 +51,20 @@ public class Playlist {
      * Kasus 2 — Sudah ada elemen  : tail.next = newSong, newSong.prev = tail, tail = newSong
      */
     public void addSong(String title, String artist) {
-        Song newSong = new Song(title, artist);
+        int duration = 120 + (int)(Math.random() * 180); // Durasi acak 120-300 detik
+        addSong(title, artist, duration);
+    }
+
+    public void addSong(String title, String artist, int duration) {
+        Song newSong = new Song(title, artist, duration);
 
         if (isEmpty()) {
             // Playlist kosong: node pertama sekaligus jadi head & tail
             head = newSong;
             tail = newSong;
             currentTrack = newSong; // Auto-play lagu pertama
+            currentTime = 0;
+            isPlaying = true;
         } else {
             // Sambungkan ke ujung ekor
             tail.next = newSong;      // tail lama → node baru
@@ -121,8 +132,10 @@ public class Playlist {
             currentTrack = currentTrack.next;
         } else if (isLooping) {
             currentTrack = head; // Loop: kembali ke awal
+        } else {
+            isPlaying = false;
         }
-        // Jika tidak loop dan sudah di ujung, diam di tempat
+        currentTime = 0;
         return currentTrack;
     }
 
@@ -138,7 +151,7 @@ public class Playlist {
         } else if (isLooping) {
             currentTrack = tail; // Loop: loncat ke akhir
         }
-        // Jika tidak loop dan sudah di ujung kiri, diam
+        currentTime = 0;
         return currentTrack;
     }
 
@@ -244,5 +257,15 @@ public class Playlist {
     /** Set current track secara manual (dipakai GUI untuk klik item list). */
     public void setCurrentTrack(Song song) {
         this.currentTrack = song;
+        this.currentTime = 0;
+        this.isPlaying = true;
     }
+
+    public boolean isPlaying() { return isPlaying; }
+    public void setPlaying(boolean playing) { this.isPlaying = playing; }
+    public void togglePlay() { 
+        if (currentTrack != null) isPlaying = !isPlaying; 
+    }
+    public int getCurrentTime() { return currentTime; }
+    public void setCurrentTime(int time) { this.currentTime = time; }
 }

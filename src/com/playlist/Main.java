@@ -5,14 +5,6 @@ import com.playlist.gui.PlaylistGUI;
 
 import java.util.Scanner;
 
-/**
- * Main — Entry Point Aplikasi Playlist Music Manager
- *
- * Menampilkan pilihan mode: CLI atau GUI.
- * Bisa juga dijalankan langsung dengan argumen:
- *   java -cp bin com.playlist.Main cli
- *   java -cp bin com.playlist.Main gui
- */
 public class Main {
 
     public static void main(String[] args) {
@@ -29,7 +21,7 @@ public class Main {
         // Tidak ada argumen → tampilkan menu pilihan mode
         System.out.println();
         System.out.println("  ╔══════════════════════════════════════════╗");
-        System.out.println("  ║   🎵  UMM PLAYLIST MUSIC MANAGER  🎵    ║");
+        System.out.println("  ║   🎵  PLAYLIST MUSIC MANAGER  🎵    ║");
         System.out.println("  ║        Implementasi Doubly Linked List   ║");
         System.out.println("  ╚══════════════════════════════════════════╝");
         System.out.println();
@@ -46,7 +38,7 @@ public class Main {
             case "1" -> new PlaylistCLI().run();
             case "2" -> PlaylistGUI.launch();
             default  -> {
-                System.out.println("  Pilihan tidak valid. Menjalankan CLI...");
+                System.out.println("  Pilihan tidak valid. Menjalankan CLI");
                 new PlaylistCLI().run();
             }
         }

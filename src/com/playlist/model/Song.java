@@ -9,6 +9,7 @@ public class Song {
     // ── Data / Payload ──────────────────────────────────────────────────────
     public String title;
     public String artist;
+    public int duration; // Durasi lagu dalam detik
     public boolean isFavorite;
 
     // ── Pointer DLL ─────────────────────────────────────────────────────────
@@ -16,9 +17,10 @@ public class Song {
     public Song prev; // Pointer ke lagu sebelumnya
 
     // ── Constructor ─────────────────────────────────────────────────────────
-    public Song(String title, String artist) {
+    public Song(String title, String artist, int duration) {
         this.title = title;
         this.artist = artist;
+        this.duration = duration;
         this.isFavorite = false;
         this.next = null;
         this.prev = null;

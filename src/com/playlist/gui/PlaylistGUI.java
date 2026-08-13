@@ -51,7 +51,10 @@ public class PlaylistGUI extends JFrame {
     private JLabel lblCount;
     private DefaultListModel<Song> listModel;
     private JList<Song> songList;
-    private JButton btnPrev, btnNext, btnFav, btnLoop;
+    private JButton btnPrev, btnPlay, btnNext, btnFav, btnLoop;
+    private JLabel lblCurrentTime, lblTotalTime;
+    private JProgressBar progressBar;
+    private Timer playbackTimer;
 
     // ── State UI ─────────────────────────────────────────────────────────────
     private int hoveredButtonIndex = -1;
@@ -64,7 +67,31 @@ public class PlaylistGUI extends JFrame {
         this.playlist = new Playlist();
         loadSampleData();
         initUI();
+        initTimer();
         refreshUI();
+    }
+
+    private void initTimer() {
+        playbackTimer = new Timer(1000, e -> {
+            if (playlist.isPlaying() && playlist.getCurrentTrack() != null) {
+                int t = playlist.getCurrentTime();
+                int d = playlist.getCurrentTrack().duration;
+                if (t < d) {
+                    playlist.setCurrentTime(t + 1);
+                    refreshTimeUI();
+                } else {
+                    playlist.nextTrack();
+                    refreshUI();
+                }
+            }
+        });
+        playbackTimer.start();
+    }
+
+    private String formatTime(int seconds) {
+        int m = seconds / 60;
+        int s = seconds % 60;
+        return String.format("%d:%02d", m, s);
     }
 
     private void loadSampleData() {
@@ -84,7 +111,7 @@ public class PlaylistGUI extends JFrame {
     // ════════════════════════════════════════════════════════════════════════
 
     private void initUI() {
-        setTitle("🎵 UMM Playlist Music Manager");
+        setTitle("🎵 Playlist Music Manager"); 
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setSize(520, 720);
         setMinimumSize(new Dimension(460, 600));
@@ -266,27 +293,60 @@ public class PlaylistGUI extends JFrame {
         wrapper.setBackground(BG_DARK);
         wrapper.setBorder(new EmptyBorder(8, 20, 24, 20));
 
+        JPanel northWrapper = new JPanel(new BorderLayout());
+        northWrapper.setBackground(BG_DARK);
+
         // Divider
         JSeparator sep = new JSeparator();
         sep.setForeground(BG_ITEM);
-        wrapper.add(sep, BorderLayout.NORTH);
+        northWrapper.add(sep, BorderLayout.NORTH);
+
+        // Progress area
+        JPanel progressPanel = new JPanel(new BorderLayout(8, 0));
+        progressPanel.setBackground(BG_DARK);
+        progressPanel.setBorder(new EmptyBorder(12, 0, 4, 0));
+
+        lblCurrentTime = new JLabel("0:00");
+        lblCurrentTime.setForeground(TEXT_DIM);
+        lblCurrentTime.setFont(loadFont(10f, Font.PLAIN));
+
+        lblTotalTime = new JLabel("0:00");
+        lblTotalTime.setForeground(TEXT_DIM);
+        lblTotalTime.setFont(loadFont(10f, Font.PLAIN));
+
+        progressBar = new JProgressBar(0, 100);
+        progressBar.setValue(0);
+        progressBar.setBackground(BG_ITEM);
+        progressBar.setForeground(ACCENT_PURPLE);
+        progressBar.setBorderPainted(false);
+        progressBar.setPreferredSize(new Dimension(100, 4));
+
+        progressPanel.add(lblCurrentTime, BorderLayout.WEST);
+        progressPanel.add(progressBar, BorderLayout.CENTER);
+        progressPanel.add(lblTotalTime, BorderLayout.EAST);
+
+        northWrapper.add(progressPanel, BorderLayout.SOUTH);
+        wrapper.add(northWrapper, BorderLayout.NORTH);
 
         // Main controls row
         JPanel controls = new JPanel(new GridBagLayout());
         controls.setBackground(BG_DARK);
-        controls.setBorder(new EmptyBorder(16, 0, 12, 0));
+        controls.setBorder(new EmptyBorder(12, 0, 12, 0));
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.insets = new Insets(0, 6, 0, 6);
 
         btnPrev = makeIconButton(IconType.PREV, "Prev",  new Color(80, 80, 130));
+        btnPlay = makeIconButton(IconType.PLAY, "Play/Pause",  ACCENT_PURPLE);
+        btnPlay.setPreferredSize(new Dimension(68, 68));
         btnNext = makeIconButton(IconType.NEXT, "Next",  new Color(80, 80, 130));
         btnFav  = makeIconButton(IconType.FAV_OFF, "Fav",   new Color(100, 30, 60));
         btnLoop = makeIconButton(IconType.LOOP, "Loop",  new Color(30, 80, 80));
 
         gbc.gridx = 0; controls.add(btnPrev, gbc);
-        gbc.gridx = 1; controls.add(btnNext, gbc);
-        gbc.gridx = 2; controls.add(btnFav,  gbc);
-        gbc.gridx = 3; controls.add(btnLoop, gbc);
+        gbc.gridx = 1; controls.add(btnPlay, gbc);
+        gbc.gridx = 2; controls.add(btnNext, gbc);
+        gbc.gridx = 3; controls.add(btnFav,  gbc);
+        gbc.gridx = 4; controls.add(btnLoop, gbc);
 
         wrapper.add(controls, BorderLayout.CENTER);
 
@@ -306,6 +366,7 @@ public class PlaylistGUI extends JFrame {
 
         // ── Action Listeners ─────────────────────────────────────────────────
         btnPrev.addActionListener(e -> { playlist.prevTrack(); refreshUI(); });
+        btnPlay.addActionListener(e -> { playlist.togglePlay(); refreshUI(); });
         btnNext.addActionListener(e -> { playlist.nextTrack(); refreshUI(); });
         btnFav.addActionListener(e  -> { playlist.toggleFavorite(); refreshUI(); });
         btnLoop.addActionListener(e -> { playlist.toggleLoop(); refreshUI(); });
@@ -350,6 +411,10 @@ public class PlaylistGUI extends JFrame {
                 } else if (iconType == IconType.LOOP) {
                     if (playlist.isLooping()) {
                         iconColor = ACCENT_CYAN;
+                    }
+                } else if (iconType == IconType.PLAY) {
+                    if (playlist.isPlaying()) {
+                        currentType = IconType.PAUSE;
                     }
                 }
                 
@@ -523,7 +588,22 @@ public class PlaylistGUI extends JFrame {
                 ? new Color(0, 100, 100)
                 : new Color(30, 80, 80));
 
+        refreshTimeUI();
         repaint();
+    }
+
+    private void refreshTimeUI() {
+        Song ct = playlist.getCurrentTrack();
+        if (ct != null) {
+            lblCurrentTime.setText(formatTime(playlist.getCurrentTime()));
+            lblTotalTime.setText(formatTime(ct.duration));
+            progressBar.setMaximum(ct.duration);
+            progressBar.setValue(playlist.getCurrentTime());
+        } else {
+            lblCurrentTime.setText("0:00");
+            lblTotalTime.setText("0:00");
+            progressBar.setValue(0);
+        }
     }
 
     // ════════════════════════════════════════════════════════════════════════
@@ -600,12 +680,13 @@ public class PlaylistGUI extends JFrame {
                 lblBadge.setIcon(null);
             }
 
-            setOpaque(true);
+            setOpaque(false);
             return this;
         }
 
         @Override
         protected void paintComponent(Graphics g) {
+            super.paintComponent(g);
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
@@ -628,13 +709,12 @@ public class PlaylistGUI extends JFrame {
             }
 
             g2.dispose();
-            super.paintComponent(g);
         }
     }
 
     // ── Vector Icons ──────────────────────────────────────────────────────────
     private enum IconType {
-        PREV, NEXT, PLAY, FAV_ON, FAV_OFF, LOOP, PLUS, TRASH, SHUFFLE
+        PREV, NEXT, PLAY, PAUSE, FAV_ON, FAV_OFF, LOOP, PLUS, TRASH, SHUFFLE
     }
 
     private static void drawVectorIcon(Graphics2D g2, IconType type, int x, int y, int size, Color color) {
@@ -677,6 +757,13 @@ public class PlaylistGUI extends JFrame {
                 int[] xPoints = { x + margin, x + size - margin, x + margin };
                 int[] yPoints = { y + margin, y + size / 2, y + size - margin };
                 g.fillPolygon(xPoints, yPoints, 3);
+                break;
+            }
+            case PAUSE: {
+                int margin = size / 4;
+                int barWidth = size / 6;
+                g.fillRect(x + margin, y + margin, barWidth, size - 2 * margin);
+                g.fillRect(x + size - margin - barWidth, y + margin, barWidth, size - 2 * margin);
                 break;
             }
             case FAV_ON: {

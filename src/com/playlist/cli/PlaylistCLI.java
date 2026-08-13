@@ -76,7 +76,7 @@ public class PlaylistCLI {
     private void printHeader() {
         System.out.println(CYAN + BOLD);
         System.out.println("  ╔══════════════════════════════════════════╗");
-        System.out.println("  ║   🎵  UMM PLAYLIST MUSIC MANAGER  🎵    ║");
+        System.out.println("  ║   🎵  PLAYLIST MUSIC MANAGER  🎵    ║");
         System.out.println("  ║        Implementasi Doubly Linked List   ║");
         System.out.println("  ╚══════════════════════════════════════════╝" + RESET);
     }
